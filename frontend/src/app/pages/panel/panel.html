@@ -1,0 +1,99 @@
+<section class="periodo">
+  <button type="button" (click)="cambiarMes(-1)" aria-label="Mes anterior">‹</button>
+  <h2>{{ tituloMes() | date: 'MMMM yyyy' : '' : 'es-PE' }}</h2>
+  <button type="button" (click)="cambiarMes(1)" aria-label="Mes siguiente">›</button>
+</section>
+
+@if (error()) {
+  <p class="error">{{ error() }}</p>
+}
+
+@if (resumen(); as r) {
+  <section class="tarjetas">
+    <article class="tarjeta ingreso">
+      <span>Ingresos</span>
+      <strong>{{ r.totalIngresos | currency: 'PEN' : 'S/ ' }}</strong>
+    </article>
+    <article class="tarjeta gasto">
+      <span>Gastos</span>
+      <strong>{{ r.totalGastos | currency: 'PEN' : 'S/ ' }}</strong>
+      <small>Recurrentes: {{ r.gastosRecurrentes | currency: 'PEN' : 'S/ ' }}</small>
+    </article>
+    <article class="tarjeta ahorro" [class.negativo]="r.ahorroPosible < 0">
+      <span>Puedes ahorrar</span>
+      <strong>{{ r.ahorroPosible | currency: 'PEN' : 'S/ ' }}</strong>
+      <small>{{ r.porcentajeAhorro | number: '1.0-1' }}% de tus ingresos</small>
+    </article>
+  </section>
+
+  <section class="bloque">
+    <h3>Gastos por categoría</h3>
+    @for (c of r.gastosPorCategoria; track c.categoria) {
+      <div class="barra">
+        <span class="nombre">{{ c.categoria }}</span>
+        <div class="pista"><div class="relleno" [style.width.%]="c.porcentaje"></div></div>
+        <span class="valor">{{ c.total | currency: 'PEN' : 'S/ ' }}</span>
+      </div>
+    } @empty {
+      <p class="vacio">Aún no hay gastos este mes.</p>
+    }
+  </section>
+}
+
+<div class="columnas">
+  <section class="bloque">
+    <h3>Nuevo movimiento</h3>
+    <form [formGroup]="form" (ngSubmit)="guardar()">
+      <label>Tipo
+        <select formControlName="tipo">
+          <option value="Gasto">Gasto</option>
+          <option value="Ingreso">Ingreso</option>
+        </select>
+      </label>
+      <label>Monto (S/)
+        <input type="number" step="0.01" min="0" formControlName="monto" />
+      </label>
+      <label>Categoría
+        <select formControlName="categoria">
+          @for (c of categorias; track c) {
+            <option [value]="c">{{ c }}</option>
+          }
+        </select>
+      </label>
+      <label>Descripción
+        <input type="text" formControlName="descripcion" placeholder="Opcional" />
+      </label>
+      <label>Fecha
+        <input type="date" formControlName="fecha" />
+      </label>
+      <label class="check">
+        <input type="checkbox" formControlName="esRecurrente" /> Se repite cada mes
+      </label>
+      <button type="submit" [disabled]="form.invalid">Guardar</button>
+    </form>
+  </section>
+
+  <section class="bloque">
+    <h3>Movimientos</h3>
+    @if (cargando()) {
+      <p class="vacio">Cargando…</p>
+    }
+    <ul class="lista">
+      @for (m of movimientos(); track m.id) {
+        <li>
+          <div>
+            <strong>{{ m.categoria }}</strong>
+            @if (m.esRecurrente) { <span class="etiqueta">Mensual</span> }
+            <small>{{ m.descripcion }} · {{ m.fecha | date: 'dd/MM/yyyy' }}</small>
+          </div>
+          <span [class]="m.tipo === 'Ingreso' ? 'monto ingreso' : 'monto gasto'">
+            {{ m.tipo === 'Ingreso' ? '+' : '-' }}{{ m.monto | currency: 'PEN' : 'S/ ' }}
+          </span>
+          <button type="button" class="borrar" (click)="eliminar(m.id)" aria-label="Eliminar">×</button>
+        </li>
+      } @empty {
+        @if (!cargando()) { <p class="vacio">Sin movimientos este mes.</p> }
+      }
+    </ul>
+  </section>
+</div>
